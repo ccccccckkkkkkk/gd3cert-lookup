@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import builtIn from './data/gd3cert.json'
 import type { Batch, Category, Dataset } from './types'
 import { matchGroups, matchMajors, tierStats, controlLine } from './lib/match'
@@ -31,6 +31,7 @@ export default function App() {
   const [nature, setNature] = useState<(typeof NATURES)[number]>('全部')
   const [onlyReachable, setOnlyReachable] = useState(true)
   const [kw, setKw] = useState('')
+  const [limit, setLimit] = useState(30)
 
   const query = useMemo(
     () => ({
@@ -45,6 +46,8 @@ export default function App() {
     [score, rank, composite, category, nature, onlyReachable, kw],
   )
 
+  useEffect(() => { setLimit(30) }, [batch, category, nature, onlyReachable, kw, score, rank, composite])
+
   const groups = useMemo(() => (batch === '专科' ? matchGroups(ds, query) : []), [ds, query, batch])
   const majors = useMemo(() => (batch === '本科' ? matchMajors(ds, query) : []), [ds, query, batch])
   const stats = useMemo(() => tierStats(groups), [groups])
@@ -54,7 +57,7 @@ export default function App() {
   const searchRows = useMemo(() => {
     const k = kw.trim()
     const rows = ds.majors
-    if (!k) return rows.slice(0, 60)
+    if (!k) return rows
     return rows.filter(
       (m) => m.school.includes(k) || m.schoolCode.includes(k) || m.major.includes(k) || m.majorCode.includes(k) || m.group === k,
     )
@@ -92,7 +95,7 @@ export default function App() {
               </div>
             )}
 
-            <section className="card glass" style={{ marginTop: 12 }}>
+            <section className="card glass glass-frost" style={{ marginTop: 12 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
                 <b style={{ fontSize: 15 }}>{batch === '本科' ? '我的综合分（满分 450）' : '我的文化分与排位'}</b>
                 <span style={{ fontSize: 12, color: 'var(--text2)' }}>省控线 {line} 分</span>
@@ -170,7 +173,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="search glass" style={{ marginTop: 12 }}>
+            <div className="search glass glass-frost" style={{ marginTop: 12 }}>
               <span style={{ width: 18, height: 18, color: 'var(--text2)' }}>{Icons.search}</span>
               <input placeholder="搜学校 / 专业 / 代码" value={kw} onChange={(e) => setKw(e.target.value)} />
             </div>
@@ -182,9 +185,19 @@ export default function App() {
               </small>
             </h2>
 
-            {batch === '专科'
-              ? groups.slice(0, 120).map((g) => <GroupCard key={g.key} g={g} showRank={rank !== ''} />)
-              : majors.map((m) => <MajorCard key={m.key} m={m} />)}
+            {batch === '专科' ? (
+              <>
+                {groups.slice(0, limit).map((g) => <GroupCard key={g.key} g={g} showRank={rank !== ''} />)}
+                {groups.length > limit && (
+                  <button className="card glass jelly" style={{ width: '100%', fontWeight: 700, color: 'var(--blue)', textAlign: 'center' }}
+                    onClick={() => setLimit((v) => v + 30)}>
+                    加载更多（还有 {groups.length - limit} 组）
+                  </button>
+                )}
+              </>
+            ) : (
+              majors.map((m) => <MajorCard key={m.key} m={m} />)
+            )}
 
             {((batch === '专科' && !groups.length) || (batch === '本科' && !majors.length)) && (
               <p className="empty">没有符合条件的院校，放宽筛选或调整分数试试。</p>
@@ -194,14 +207,14 @@ export default function App() {
 
         {tab === 'search' && (
           <>
-            <div className="search glass">
+            <div className="search glass glass-frost">
               <span style={{ width: 18, height: 18, color: 'var(--text2)' }}>{Icons.search}</span>
               <input placeholder="学校 / 专业 / 学校代码 / 专业代码" value={kw} onChange={(e) => setKw(e.target.value)} />
             </div>
             <h2 className="section-title">
               专业明细<small>{kw ? `${searchRows.length} 条匹配` : `前 ${searchRows.length} 条`}</small>
             </h2>
-            {searchRows.map((m) => (
+            {searchRows.slice(0, limit).map((m) => (
               <article className="card glass jelly list" key={`${m.schoolCode}-${m.group}-${m.majorCode}-${m.category}-${m.batch}`}>
                 <div className="card-head">
                   <div className="card-title">
@@ -232,11 +245,17 @@ export default function App() {
                 </div>
               </article>
             ))}
+            {searchRows.length > limit && (
+              <button className="card glass jelly" style={{ width: '100%', fontWeight: 700, color: 'var(--blue)', textAlign: 'center' }}
+                onClick={() => setLimit((v) => v + 30)}>
+                加载更多（还有 {searchRows.length - limit} 条）
+              </button>
+            )}
           </>
         )}
 
         {tab === 'data' && (
-          <section className="card glass">
+          <section className="card glass glass-frost">
             <DataPanel
               dataset={ds}
               inline

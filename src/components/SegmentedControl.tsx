@@ -17,7 +17,7 @@ export function SegmentedControl<T extends string>({ items, value, onChange }: P
   }, [value, items])
 
   return (
-    <div className="seg glass" role="tablist">
+    <div className="seg glass glass-frost" role="tablist">
       <span className="pill" style={{ width: pill.w, transform: `translateX(${pill.x}px)` }} />
       {items.map((it, i) => (
         <button
