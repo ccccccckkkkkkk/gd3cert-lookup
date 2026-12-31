@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import builtIn from './data/gd3cert.json'
 import type { Batch, Category, Dataset } from './types'
 import { matchGroups, matchMajors, tierStats, controlLine } from './lib/match'
@@ -6,6 +6,7 @@ import { mergeDataset, type ParsedResult } from './lib/parseFile'
 import { SegmentedControl } from './components/SegmentedControl'
 import { GroupCard, MajorCard } from './components/Cards'
 import { DataPanel } from './components/DataPanel'
+import { AutoLoad } from './components/AutoLoad'
 import { TabBar, type TabKey } from './components/TabBar'
 import { Icons } from './components/Icons'
 
@@ -32,6 +33,7 @@ export default function App() {
   const [onlyReachable, setOnlyReachable] = useState(true)
   const [kw, setKw] = useState('')
   const [limit, setLimit] = useState(30)
+  const loadMore = useCallback(() => setLimit((v) => v + 30), [])
 
   const query = useMemo(
     () => ({
@@ -188,12 +190,7 @@ export default function App() {
             {batch === '专科' ? (
               <>
                 {groups.slice(0, limit).map((g) => <GroupCard key={g.key} g={g} showRank={rank !== ''} />)}
-                {groups.length > limit && (
-                  <button className="card glass jelly" style={{ width: '100%', fontWeight: 700, color: 'var(--blue)', textAlign: 'center' }}
-                    onClick={() => setLimit((v) => v + 30)}>
-                    加载更多（还有 {groups.length - limit} 组）
-                  </button>
-                )}
+                <AutoLoad hasMore={groups.length > limit} remaining={groups.length - limit} onMore={loadMore} />
               </>
             ) : (
               majors.map((m) => <MajorCard key={m.key} m={m} />)
@@ -245,12 +242,7 @@ export default function App() {
                 </div>
               </article>
             ))}
-            {searchRows.length > limit && (
-              <button className="card glass jelly" style={{ width: '100%', fontWeight: 700, color: 'var(--blue)', textAlign: 'center' }}
-                onClick={() => setLimit((v) => v + 30)}>
-                加载更多（还有 {searchRows.length - limit} 条）
-              </button>
-            )}
+            <AutoLoad hasMore={searchRows.length > limit} remaining={searchRows.length - limit} onMore={loadMore} />
           </>
         )}
 
